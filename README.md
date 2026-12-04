@@ -1,56 +1,103 @@
-# Welcome to your Expo app 👋
+# Resize Lab — Expo + React Native port
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+This project is the **Expo + React Native + TypeScript** port of the audited Flutter app. The original decompiled project in `../resize-app` is untouched.
 
-## Get started
+> **What is not included:** the original app’s copyrighted artwork/branding, AdMob IDs, product IDs, signing material, PairIP configuration, API keys, or secrets. All such values are placeholders. Use your own assets and credentials.
 
-1. Install dependencies
+## Status: Stage 1 — functional JS image pipeline
 
-   ```bash
-   npm install
-   ```
+**Mobile-only:** `platforms` is set to `android` and `ios`; the web target, web script, web config, and web-only dependencies have been removed.
 
-2. Start the app
+Implemented and verified with `tsc`, ESLint, Expo Doctor, and Android/iOS JS bundle export:
 
-   ```bash
-   npx expo start
-   ```
+- Expo SDK 58 / React Native 0.88 / TypeScript.
+- Expo Router with Home, Recent, Settings, Editor, Batch, Share-in, Onboarding, Pro, and Privacy routes.
+- JPEG / PNG / WebP processing via `expo-image-manipulator`.
+- Compress with longest-side presets, quality controls, and **best-effort target KB/MB**.
+- Resize by pixels or percent, aspect-ratio lock, quick sizes, stretch or center-crop.
+- Convert between JPEG, PNG, and WebP.
+- Batch selection, sequential processing, free 3-runs/day limit, save all/share per item.
+- Incoming image shares on Android via `expo-sharing` + Expo Router native-intent handling (requires a development/EAS build).
+- Save to Photos, Android “Save as…” via SAF, and share sheet.
+- Local Recent list and settings via AsyncStorage/Zustand.
+- Privacy screen, local-only processing, metadata stripped (JS pipeline).
+- Generated app icon/splash artwork (original, not copied).
+- Android hardening: `allowBackup=false`, `usesCleartextTraffic=false`, blocked broad media permissions, blocked `SYSTEM_ALERT_WINDOW`, camera/mic removed.
 
-In the output, you'll find options to open the app in a
+## Not yet ported / intentionally pending
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+| Item | Reason / next step |
+|---|---|
+| Incoming share | Android sharesheet `SEND` / `SEND_MULTIPLE` via `expo-sharing`; requires a development/EAS build. | `VIEW`/`EDIT` open-with filters are not yet wired; share sheet is the supported path. |
+| BMP and TIFF output | Needs a native Kotlin Expo Module; JS pipeline cannot encode them. |
+| DPI read/write | Native Expo Module. |
+| Metadata retention (EXIF/GPS) | Native Expo Module with AndroidX ExifInterface. |
+| Exact target-size guarantee | JS pipeline is best-effort; native quality/downscale search is needed for parity. |
+| AdMob/UMP | No original IDs/keys included; integrate your own AdMob app/unit IDs and consent. |
+| Play Billing/RevenueCat | No original product IDs/keys included; add server-verified entitlement. |
+| PairIP/licensing | Original protection not copied. |
+| Foreground-service batch | Current batch is sequential and should remain in foreground. |
+| Full localization | Original translation payloads were not in the audit artifact. |
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+The original audit identified the native engine contract. The next phase is to add `modules/image-engine` as a local Expo Module and route `processImage()` to it when available, falling back to `expo-image-manipulator` in Expo Go.
 
-## Get a fresh project
+## Run
 
-When you're ready, run:
-
-```bash
-npm run reset-project
+```sh
+npm install
+npx expo start          # JS-only development; native share intent/ads/IAP need a dev build
+npx expo run:android    # local development build (requires Android SDK/Java)
+npx expo-doctor
+npx tsc --noEmit
+npx expo lint
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+For EAS:
 
-### Other setup steps
+```sh
+npx eas-cli@latest build --profile development --platform android
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Expo Go supports the basic editor/batch UI, but **incoming share intents and any future native module/ads/billing require a development build**, not Expo Go.
 
-## Learn more
+## Project layout
 
-To learn more about developing your project with Expo, look at the following resources:
+```
+src/app/                 Expo Router routes
+  (tabs)/                Home, Recent, Settings
+  editor.tsx             Compress / Resize / Convert editor
+  batch.tsx              Batch flow
+  share.tsx              Incoming-share action sheet
+  onboarding.tsx
+  pro.tsx
+  privacy.tsx
+src/components/          UI primitives
+src/services/            Image picker/process/save/share pipeline
+src/stores/              Zustand editor and settings stores
+src/theme/               Brand tokens and Paper theme
+plugins/                 Config plugins (Android hardening)
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Security notes
 
-## Join the community
+- No app secrets or original keys are in this repository.
+- `android:allowBackup="false"` and `android:usesCleartextTraffic="false"` are enforced through `plugins/withAndroidHardening.js`.
+- Broad `READ_MEDIA_*` and `SYSTEM_ALERT_WINDOW` permissions are blocked.
+- The app uses the system photo picker and SAF where available.
+- Processed files are stored in the app’s private document/cache directories; the Recent list can be cleared in Settings.
+- A production release still needs its own privacy policy, Play Data Safety declaration, consent flow, and server-side purchase verification.
 
-Join our community of developers creating universal apps.
+## Package identity placeholders
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+`app.json` uses:
+
+- Android package: `com.example.resizelab`
+- iOS bundle: `com.example.resizelab`
+- Scheme: `resizelab`
+
+Replace these and the placeholder icon/branding before publishing.
+
+## Known tooling advisory
+
+`npm audit` reports 3 moderate `minimatch` advisories pulled through Expo's build tooling. `npm audit fix --force` would downgrade Expo to SDK 52, which is a breaking change, so it was not applied. Re-check when Expo ships a patched dependency; this is build-time tooling, not app runtime code.
+
