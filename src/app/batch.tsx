@@ -18,7 +18,7 @@ import { Screen } from '@/components/screen';
 import { SectionCard } from '@/components/section-card';
 import { TopBar } from '@/components/top-bar';
 import { persistResult, pickImages, processImage, saveToGallery, shareFile } from '@/services/image-service';
-import { useSettingsStore } from '@/stores/settings-store';
+import { useSettingsStore, FREE_BATCH_LIMIT } from '@/stores/settings-store';
 import { colors, radius, spacing } from '@/theme';
 import {
   FORMAT_LABEL,
@@ -47,9 +47,20 @@ export default function BatchScreen() {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState('');
 
-  const canRunBatch = useSettingsStore((state) => state.canRunBatch);
-  const batchRemaining = useSettingsStore((state) => state.batchRemaining);
+  const isPro = useSettingsStore((state) => state.isPro);
+  const batchDay = useSettingsStore((state) => state.batchDay);
+  const batchRunsToday = useSettingsStore((state) => state.batchRunsToday);
   const recordBatchRun = useSettingsStore((state) => state.recordBatchRun);
+
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate(),
+  ).padStart(2, '0')}`;
+  const remaining = isPro
+    ? Number.POSITIVE_INFINITY
+    : batchDay === today
+      ? Math.max(0, FREE_BATCH_LIMIT - batchRunsToday)
+      : FREE_BATCH_LIMIT;
 
   async function choosePhotos() {
     try {
@@ -70,7 +81,7 @@ export default function BatchScreen() {
 
   async function startBatch() {
     if (!sources.length) return;
-    if (!canRunBatch()) {
+    if (remaining <= 0) {
       Alert.alert(
         'Free batch limit reached',
         'Free builds allow 3 batch runs per day. Resize Lab Pro removes this limit.',
@@ -172,7 +183,6 @@ export default function BatchScreen() {
   const failedCount = items.filter((item) => item.status === 'failed').length;
   const totalInput = items.reduce((sum, item) => sum + (item.source.fileSize ?? 0), 0);
   const totalOutput = items.reduce((sum, item) => sum + (item.result?.bytes ?? 0), 0);
-  const remaining = batchRemaining();
 
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']}>

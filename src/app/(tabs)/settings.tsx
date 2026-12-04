@@ -6,6 +6,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 're
 import { OptionChip } from '@/components/option-chip';
 import { Screen } from '@/components/screen';
 import { SectionCard } from '@/components/section-card';
+import { deleteLocalFiles } from '@/services/image-service';
 import { useSettingsStore } from '@/stores/settings-store';
 import type { OutputFormat } from '@/types/image';
 import { colors, radius, spacing } from '@/theme';
@@ -23,6 +24,7 @@ export default function SettingsScreen() {
   const defaultQuality = useSettingsStore((state) => state.defaultQuality);
   const isPro = useSettingsStore((state) => state.isPro);
   const onboardingComplete = useSettingsStore((state) => state.onboardingComplete);
+  const recent = useSettingsStore((state) => state.recent);
   const setDefaultFormat = useSettingsStore((state) => state.setDefaultFormat);
   const setDefaultQuality = useSettingsStore((state) => state.setDefaultQuality);
   const setOnboardingComplete = useSettingsStore((state) => state.setOnboardingComplete);
@@ -30,9 +32,17 @@ export default function SettingsScreen() {
   const clearRecent = useSettingsStore((state) => state.clearRecent);
 
   function confirmClear() {
-    Alert.alert('Clear recent items?', 'The history list will be cleared. Saved photos remain in your gallery.', [
+    Alert.alert('Clear recent items?', 'The history list and app-owned copies will be removed. Saved photos remain in your gallery.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Clear', style: 'destructive', onPress: clearRecent },
+      {
+        text: 'Clear',
+        style: 'destructive',
+        onPress: () => {
+          const uris = recent.map((item) => item.uri);
+          clearRecent();
+          deleteLocalFiles(uris).catch(() => undefined);
+        },
+      },
     ]);
   }
 

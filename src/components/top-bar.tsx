@@ -13,12 +13,22 @@ type Props = {
 };
 
 export function TopBar({ title, subtitle, onBack, right }: Props) {
+  const goBack =
+    onBack ??
+    (() => {
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/(tabs)');
+      }
+    });
+
   return (
     <View style={styles.root}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Go back"
-        onPress={onBack ?? (() => router.back())}
+        onPress={goBack}
         style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
         <Ionicons name="chevron-back" size={22} color={colors.ink} />
       </Pressable>

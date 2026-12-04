@@ -86,7 +86,7 @@ export default function HomeScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Open settings"
-              onPress={() => router.push('/(tabs)/settings')}
+              onPress={() => router.navigate('/(tabs)/settings')}
               style={({ pressed }) => [styles.roundButton, pressed && styles.pressed]}>
               <Ionicons name="settings-outline" size={20} color={colors.ink} />
             </Pressable>
@@ -163,7 +163,7 @@ export default function HomeScreen() {
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Recent</Text>
           {recent.length > 0 ? (
-            <Pressable onPress={() => router.push('/(tabs)/recent')} accessibilityRole="button">
+            <Pressable onPress={() => router.navigate('/(tabs)/recent')} accessibilityRole="button">
               <Text style={styles.seeAll}>See all</Text>
             </Pressable>
           ) : null}

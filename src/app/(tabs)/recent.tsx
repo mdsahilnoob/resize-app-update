@@ -4,6 +4,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 
 import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
+import { deleteLocalFiles } from '@/services/image-service';
 import { useEditorStore } from '@/stores/editor-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { colors, radius, spacing } from '@/theme';
@@ -31,10 +32,24 @@ export default function RecentScreen() {
   }
 
   function confirmClear() {
-    Alert.alert('Clear recent items?', 'This only removes the history list. Saved photos stay in your gallery.', [
+    Alert.alert('Clear recent items?', 'This only removes the history list and app-owned copies. Saved photos stay in your gallery.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Clear', style: 'destructive', onPress: clearRecent },
+      {
+        text: 'Clear',
+        style: 'destructive',
+        onPress: () => {
+          const uris = recent.map((item) => item.uri);
+          clearRecent();
+          deleteLocalFiles(uris).catch(() => undefined);
+        },
+      },
     ]);
+  }
+
+  function removeItem(id: string) {
+    const item = recent.find((entry) => entry.id === id);
+    removeRecent(id);
+    if (item) deleteLocalFiles([item.uri]).catch(() => undefined);
   }
 
   return (
@@ -81,7 +96,10 @@ export default function RecentScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Remove from recent"
-                  onPress={() => removeRecent(item.id)}
+                  onPress={(event) => {
+                    event.stopPropagation();
+                    removeItem(item.id);
+                  }}
                   hitSlop={10}
                   style={styles.remove}>
                   <Ionicons name="close" size={16} color={colors.muted} />

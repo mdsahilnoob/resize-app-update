@@ -25,15 +25,15 @@ const navigationTheme = {
 };
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts(Ionicons.font);
+  const [fontsLoaded, fontError] = useFonts(Ionicons.font);
 
   useEffect(() => {
-    if (fontsLoaded) {
+    if (fontsLoaded || fontError) {
       SplashScreen.hideAsync().catch(() => undefined);
     }
-  }, [fontsLoaded]);
+  }, [fontsLoaded, fontError]);
 
-  if (!fontsLoaded) {
+  if (!fontsLoaded && !fontError) {
     return null;
   }
 
@@ -46,7 +46,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="editor" />
             <Stack.Screen name="batch" />
-            <Stack.Screen name="share" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="share" options={{ presentation: 'fullScreenModal' }} />
             <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
             <Stack.Screen name="pro" options={{ presentation: 'modal' }} />
             <Stack.Screen name="privacy" options={{ presentation: 'modal' }} />

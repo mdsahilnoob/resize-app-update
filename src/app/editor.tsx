@@ -255,7 +255,7 @@ export default function EditorScreen() {
               inputBytes={image.fileSize}
               outputBytes={result?.bytes}
               inputLabel={formatBytes(image.fileSize)}
-              outputLabel={result ? formatBytes(result.bytes) : 'Preview'}
+              outputLabel={result ? formatBytes(result.bytes) : '—'}
             />
 
             <View style={styles.metaRow}>

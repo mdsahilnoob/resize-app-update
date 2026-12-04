@@ -136,7 +136,15 @@ async function renderResult(
   dimensions: { width: number; height: number } | null,
   quality: number,
 ): Promise<{ uri: string; width: number; height: number }> {
-  const context = ImageManipulator.manipulate(options.uri);
+  const loadOptions = dimensions
+    ? {
+        maxWidth: Math.max(512, dimensions.width) * 2,
+        maxHeight: Math.max(512, dimensions.height) * 2,
+      }
+    : options.mode === 'compress' && options.targetSizeBytes
+      ? { maxWidth: 4096, maxHeight: 4096 }
+      : undefined;
+  const context = ImageManipulator.manipulate(options.uri, loadOptions);
   if (dimensions && options.mode === 'resize' && options.fitMode === 'crop') {
     const source = await getImageSize(options.uri);
     const sourceAspect = source.width / source.height;
@@ -203,6 +211,16 @@ export async function processImage(options: ProcessOptions): Promise<ProcessResu
 
   const source = await getImageSize(options.uri);
   const dimensions = targetDimensions(source.width, source.height, options);
+  if (
+    dimensions &&
+    (dimensions.width > 12000 ||
+      dimensions.height > 12000 ||
+      dimensions.width * dimensions.height > 40_000_000)
+  ) {
+    throw new Error(
+      'This target is too large for the mobile JS pipeline. Choose a smaller width/height (under 12,000 px and 40 MP).',
+    );
+  }
   const baseQuality = Math.min(1, Math.max(0.01, options.quality / 100));
 
   if (
@@ -234,6 +252,7 @@ async function compressToTarget(
     const quality = (low + high) / 2;
     const candidate = await encodeAtQuality(options, dimensions, quality);
     if (candidate.bytes <= targetBytes) {
+      if (best) await deleteIfTemp(best.uri);
       best = candidate;
       low = quality;
     } else {
@@ -279,6 +298,9 @@ export async function persistResult(
   const destination = `${OUTPUT_DIR}${name}`;
   await FileSystem.copyAsync({ from: result.uri, to: destination });
   const bytes = await getFileSize(destination);
+  if (result.uri !== destination) {
+    await FileSystem.deleteAsync(result.uri, { idempotent: true }).catch(() => undefined);
+  }
   return { ...result, uri: destination, bytes };
 }
 
@@ -304,7 +326,7 @@ export async function shareFile(uri: string, format: OutputFormat): Promise<void
 }
 
 export async function saveFileAs(uri: string, format: OutputFormat): Promise<boolean> {
-  if (Platform.OS !== 'android') {
+  if (Platform.OS !== 'android' || Number(Platform.Version) < 30) {
     await shareFile(uri, format);
     return true;
   }
@@ -330,4 +352,12 @@ export async function saveFileAs(uri: string, format: OutputFormat): Promise<boo
 
 export function formatLabel(format: OutputFormat): string {
   return format === 'jpeg' ? 'JPG' : format.toUpperCase();
+}
+
+export async function deleteLocalFiles(uris: string[]): Promise<void> {
+  await Promise.all(
+    uris.map((uri) =>
+      FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined),
+    ),
+  );
 }

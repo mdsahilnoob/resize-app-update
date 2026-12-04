@@ -43,6 +43,7 @@ export default function ShareScreen() {
     let cancelled = false;
     async function load() {
       if (!payloadUri) return;
+      setLoadError(null);
       try {
         const localUri = await copyIncomingToCache(payloadUri);
         const size = await getImageSize(localUri);
